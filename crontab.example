@@ -1,0 +1,3 @@
+# Обновление копии Access -> PostgreSQL/SQLite каждый день в 00:00
+# Замените пути на свои. Строка добавляется в crontab через scripts/install_cron.sh.
+0 0 * * * cd /home/andre/dev/bd-access && /home/andre/dev/bd-access/.venv/bin/python manage.py sync_access >> /home/andre/dev/bd-access/logs/sync_access.log 2>&1
