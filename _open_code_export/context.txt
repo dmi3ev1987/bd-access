@@ -1,0 +1,62 @@
+Objective
+Создать сервис для просмотра таблицы из Database_QM.accdb через Django/React с регулярным копированием данных в SQLite/PostgreSQL.
+Реализовать админку для выбора отображаемых столбцов и поиск по всем или конкретным столбцам.
+Requirements
+Стек: python, Django backend, React frontend, MS Access 2021, PostgreSQL/SQLite.
+Файл Database_QM.accdb в корне проекта; Login: Admin, Password: 3333.
+Нужна копия данных из Access в PostgreSQL или SQLite.
+Копирование 1 раз в день в 0:00, скрипт обновляет БД сайта из Access-файла.
+Настройки через админпанель: выбор столбцов, которые отображаются.
+На странице поиск по всем столбцам или только по конкретным.
+Decisions
+Использован SQLite по умолчанию; PostgreSQL.support через env-переменные/DATABASE_URL.
+Основная таблица: СИ (4672 строки, 33 столбца); остальные таблицы Access обнаружены и перечислены в README.md.
+Зеркало реализовано через JSON-модель AccessRow, чтобы Dynamically поддерживать столбцы и избежать жёсткой схемы.
+Чтение ACCDB через mdbtools CLI (mdb-tables, mdb-export), не через ODBC.
+access-parser отклонён: Could not find overflow record data page overflow pointer: 1848311919 / TypeError 'NoneType' object is not subscriptable.
+Cron выбран вместо Celery; синхронизация идемпотентная, с блокировкой .access_sync.lock, транзакцией и VACUUM для SQLite.
+API read-only на DRF; React собирается через Vite и отдаётся Django.
+Work State
+Completed
+Создан Django-проект: config/, manage.py, app access_data.
+Созданы модели TableConfig, ColumnConfig, AccessRow, SyncLog; миграция access_data/migrations/0001_initial.py.
+Реализована админка: настройки таблицы/столбцов, журнал синхронизации, действие «Синхронизировать выбранные таблицы из Access».
+Реализована команда python manage.py sync_access с --table option.
+Выполнена синхронизация: Таблица «СИ» обновлена: 4672 строк, 33 столбцов.
+db.sqlite3 создан и заполнен镜子ными данными.
+Реализованы API /api/config/ и /api/records/ с поиском all, searchable, visible, columns.
+Создан React/Vite frontend с поиском, выбором области поиска, чекбоксами столбцов и пагинацией.
+Production-сборка frontend выполнена; Django отдаёт SPA по /.
+Добавлены README.md, .env.example, crontab.example, scripts/install_cron.sh.
+Проверено: python manage.py check — System check identified no issues; /api/config/ 200; /api/records/?q=HOLEX count 304, page_size 25; / 200.
+Active
+(none)
+Blocked
+(none)
+Next Move
+На целевом хосте при необходимости: python manage.py createsuperuser.
+Установить mdbtools и cron через scripts/install_cron.sh с правильными PROJECT_DIR/PYTHON_BIN.
+(none)
+Relevant Files
+README.md: полная инструкция по запуску, cron, PostgreSQL, API и устранению проблем.
+Database_QM.accdb: исходный MS Access файл.
+db.sqlite3: созданное зеркало данных.
+requirements.txt: Python-зависимости.
+.env.example: Access/Django/PostgreSQL/mdbtools переменные.
+config/settings.py: Django settings, ACCESS_DB_PATH, ACCESS_TABLE, MDBTOOLS_BIN_DIR, MDBTOOLS_LIBRARY_DIR.
+config/urls.py: admin, API, SPA fallback, /assets/.
+access_data/models.py: модели настроек, строк и журнала синхронизации.
+access_data/admin.py: админка и выбор столбцов.
+access_data/api.py: /api/config/, /api/records/, search scope логика.
+access_data/services/access_reader.py: mdb-tables/mdb-export wrapper.
+access_data/management/commands/sync_access.py: ежедневная синхронизация.
+frontend/: React/Vite исходники, package.json, dist/.
+scripts/install_cron.sh: установка задания cron на 0 0 * * *.
+crontab.example: строка cron для ручной установки.
+Important Context
+Для синхронизации в текущем окружении использовались временные binary: MDBTOOLS_BIN_DIR=/tmp/opencode/mdbroot/usr/bin, MDBTOOLS_LIBRARY_DIR=/tmp/opencode/mdbroot/usr/lib/x86_64-linux-gnu.
+Рабочая команда: MDBTOOLS_BIN_DIR=/tmp/opencode/mdbroot/usr/bin MDBTOOLS_LIBRARY_DIR=/tmp/opencode/mdbroot/usr/lib/x86_64-linux-gnu python3 manage.py sync_access.
+Admin / 3333 записаны в .env.example, но mdbtools читает незашифрованный ACCDB без авторизации.
+Frontend собирался с Node v20.19.5 из /tmp/opencode/node-official/bin; при ошибке Cannot find module .../rolldown-binding... использовать npm install --include=optional.
+Superuser не создан; cron не установлен в crontab.
+Проект не находится под git; коммитов/push нет.
